@@ -1,53 +1,77 @@
-// Lógica
-
-function send(){ // Envía mensaje / Duplica local
-    radio.sendNumber(1)
-    showLocal()
-}
-
-function recieve(){ // Recibe señal
-    showPing()
-}
+// == WALKIE:BIT ==
+let checkConex = false
 
 
 // Hardware
-function showLocal(){
+
+function makePing(){
     basic.showLeds(`
-    . . . . #
-    . . . . .
+    . . . # .
+    . . . # .
+    . # # # .
+    . # # # .
+    . # # # .
+    `)
+    radio.sendNumber(1)
+}
+
+function makePong() {
+    basic.showLeds(`
+    . # . . .
+    . # . . .
     . # # # .
     . # # # .
     . # # # .
     `)
 }
 
-function showPing() {
-    basic.showLeds(`
-    # . . . .
-    . . . . .
-    . # # # .
-    . # # # .
-    . # # # .
-    `)
+
+// Logica
+
+radio.setGroup(9)
+
+function messageSend(){
+    makePing()
+    pause(100)
+    basic.clearScreen()
+}
+
+function messageRecieve() {
+    makePong()
+    pause(100)
+    basic.clearScreen()
 }
 
 
-// Bucles
-let enableLeds = false
-function main() {
-    if (input.buttonIsPressed(Button.A) && !sent){
-        send()
-        sent = true
-    } else {
-        basic.clearScreen()
-        sent = false
+function askData() {
+    radio.sendNumber(2)
+    radio.onReceivedValue(function(name: string, value: number) {
+        if (name == "light") {
+            basic.showNumber(value)
+        }
+    })
+}
+
+function sendData() {
+    radio.sendValue("light", input.lightLevel())
+    //radio.sendValue("temp", input.temperature()) <-- Opción a futuro
+}
+
+
+// Acciones
+
+input.onButtonPressed(Button.A, messageSend)
+input.onButtonPressed(Button.B, askData)
+
+radio.onReceivedNumber(function (receivedNumber) {
+    switch (receivedNumber) {
+        case 1:
+            messageRecieve()
+            break;
+
+        case 2:
+            sendData()
+            break;
     }
-
-    radio.setGroup(9)
-}
-
-radio.onReceivedNumber(function (receivedNumber: 1) {
-    recieve()
 })
 
-basic.forever(main)
